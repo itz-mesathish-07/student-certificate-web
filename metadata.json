@@ -1,0 +1,6 @@
+{
+  "name": "Student Certificate Portal",
+  "description": "Student event certificate upload and faculty management portal for Velammal College of Engineering and Technology, Madurai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
