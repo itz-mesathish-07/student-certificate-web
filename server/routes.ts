@@ -1614,6 +1614,53 @@ export function registerRoutes(app: express.Express): void {
     res.json({ student: toPublicStudent({ ...(updatedSnap.data() as StudentDoc), id: rollNo }) });
   });
 
+  // Delete a student account (preserve certificate records)
+  api.delete('/students/:rollNo', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => {
+    const rollNo = String(req.params.rollNo || '').toUpperCase().replace(/\s+/g, '');
+
+    if (!/^[A-Z0-9-]{3,25}$/.test(rollNo)) {
+      res.status(400).json({ error: 'Invalid student roll number.' });
+      return;
+    }
+
+    try {
+      const db = getDb();
+      const ref = db.collection(COLLECTIONS.students).doc(rollNo);
+      const snap = await ref.get();
+
+      if (!snap.exists) {
+        res.status(404).json({ error: 'Student account not found.' });
+        return;
+      }
+
+      const student = snap.data() as StudentDoc;
+
+      // Delete only the student account. Certificate records and Drive files remain untouched.
+      await ref.delete();
+
+      // Revoke any existing sessions so the deleted student cannot continue using the portal.
+      await revokeUserSessions(rollNo, 'student');
+
+      invalidateCache('students');
+
+      await appendAuditLog({
+        actorId: req.authSession!.subjectId,
+        actorName: req.authSession!.name,
+        actorRole: req.authSession!.role,
+        action: 'STUDENT_REMOVED',
+        targetType: 'student',
+        targetId: rollNo,
+        summary: `Removed student account ${student.name} (${rollNo}). Existing certificate records were preserved.`,
+        changes: [],
+      });
+
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[Student Delete] Error:', err);
+      res.status(500).json({ error: 'Failed to delete student account.' });
+    }
+  });
+
   api.post('/students/:rollNo/reset-password', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => {
     const schema = z.object({ temporaryPassword: z.string().min(6).max(128) });
     const parsed = schema.safeParse(req.body);
