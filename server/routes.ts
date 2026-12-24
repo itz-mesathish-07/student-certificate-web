@@ -495,7 +495,7 @@ function buildCertExcelRows(certs: CertificateDoc[]) {
     'From Date': sanitizeSpreadsheetCell(cert.fromDate),
     'To Date': sanitizeSpreadsheetCell(cert.toDate),
     'File Name': sanitizeSpreadsheetCell(cert.fileName),
-    'File Link': `${baseUrl}/faculty/certificates/${encodeURIComponent(cert.id)}/view`,
+   'File Link': `https://drive.google.com/file/d/${encodeURIComponent(cert.driveFileId)}/view`,
   }));
 }
 
