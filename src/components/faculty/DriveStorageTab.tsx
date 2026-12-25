@@ -210,7 +210,7 @@ export function DriveStorageTab({
               Files remain private inside each Gmail account under <span className="font-mono">Department/Batch/Section</span> folders.
             </p>
           </div>
-          {isAdmin && (
+          { 
             <button
               type="button"
               onClick={handleConnectGoogleAccount}
@@ -220,7 +220,7 @@ export function DriveStorageTab({
               <Link2 className="w-4 h-4" />
               {connecting ? 'Connecting...' : 'Connect Gmail Drive'}
             </button>
-          )}
+          }
         </div>
 
         {!oauthConfigured && (
@@ -248,9 +248,7 @@ export function DriveStorageTab({
             <HardDrive className="w-8 h-8 text-[#94A3B8] mx-auto mb-2" />
             <p className="text-sm font-medium text-[#0F172A]">No Google accounts connected yet</p>
             <p className="text-xs text-[#64748B] mt-1">
-              {isAdmin
-                ? 'Connect one or more personal Gmail accounts using Google OAuth above.'
-                : 'Ask the portal administrator to connect Google Drive storage accounts.'}
+             Connect your personal Gmail account using the Google OAuth button above.
             </p>
           </div>
         ) : (
