@@ -1733,7 +1733,7 @@ export function registerRoutes(app: express.Express): void {
   });
 });
 
-api.get('/drive/oauth/url', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => { {
+api.get('/drive/oauth/url', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => {
     if (!isGoogleOAuthConfigured()) {
       res.status(503).json({
         error: 'Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured on the server yet.',
