@@ -82,6 +82,7 @@ interface OAuthStateEntry {
   nonceHash: string;
   actorId: string;
   actorName: string;
+  actorRole: 'admin' | 'faculty';
   expiresAt: number;
 }
 const globalForOAuth = globalThis as typeof globalThis & {
@@ -731,7 +732,7 @@ export function registerRoutes(app: express.Express): void {
       await appendAuditLog({
         actorId: entry.actorId,
         actorName: entry.actorName,
-        actorRole: 'admin',
+        actorRole: entry.actorRole,
         action: 'DRIVE_ACCOUNT_CONNECTED',
         targetType: 'drive',
         targetId: accountId,
@@ -1704,20 +1705,35 @@ export function registerRoutes(app: express.Express): void {
   // =========================================================================
   // Google Drive Accounts & Class Mappings
   // =========================================================================
-  api.get('/drive/accounts', requireAuth(['admin', 'faculty']), async (_req: Request, res: Response) => {
-    const [accounts, mappings] = await Promise.all([getAllDriveAccountsCached(), getAllClassMappingsCached()]);
-    const countMap = new Map<string, number>();
-    for (const m of mappings) {
-      countMap.set(m.driveAccountId, (countMap.get(m.driveAccountId) || 0) + 1);
-    }
-    res.json({
-      googleOAuthConfigured: isGoogleOAuthConfigured(),
-      oauthRedirectUri: getOAuthRedirectUri(),
-      accounts: accounts.map((a) => toPublicDriveAccount(a, countMap.get(a.id) || 0)),
-    });
-  });
+  api.get('/drive/accounts', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => {
+  const [allAccounts, mappings] = await Promise.all([
+    getAllDriveAccountsCached(),
+    getAllClassMappingsCached(),
+  ]);
 
-  api.get('/drive/oauth/url', requireAuth(['admin']), async (req: Request, res: Response) => {
+  const visibleAccounts = req.authSession!.role === 'admin'
+    ? allAccounts
+    : allAccounts.filter((account) => account.connectedBy === req.authSession!.subjectId);
+
+  const countMap = new Map<string, number>();
+
+  for (const mapping of mappings) {
+    countMap.set(
+      mapping.driveAccountId,
+      (countMap.get(mapping.driveAccountId) || 0) + 1
+    );
+  }
+
+  res.json({
+    googleOAuthConfigured: isGoogleOAuthConfigured(),
+    oauthRedirectUri: getOAuthRedirectUri(),
+    accounts: visibleAccounts.map((account) =>
+      toPublicDriveAccount(account, countMap.get(account.id) || 0)
+    ),
+  });
+});
+
+api.get('/drive/oauth/url', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => { {
     if (!isGoogleOAuthConfigured()) {
       res.status(503).json({
         error: 'Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured on the server yet.',
@@ -1738,11 +1754,12 @@ export function registerRoutes(app: express.Express): void {
     const state = crypto.randomBytes(24).toString('base64url');
     const nonce = crypto.randomBytes(24).toString('base64url');
     oauthStateMap.set(state, {
-      nonceHash: hashToken(nonce),
-      actorId: req.authSession!.subjectId,
-      actorName: req.authSession!.name,
-      expiresAt: now + 10 * 60 * 1000,
-    });
+  nonceHash: hashToken(nonce),
+  actorId: req.authSession!.subjectId,
+  actorName: req.authSession!.name,
+  actorRole: req.authSession!.role as 'admin' | 'faculty',
+  expiresAt: now + 10 * 60 * 1000,
+});
 
     res.cookie(OAUTH_NONCE_COOKIE, nonce, {
       httpOnly: true,
@@ -1758,11 +1775,22 @@ export function registerRoutes(app: express.Express): void {
   api.post('/drive/accounts/:id/refresh', requireAuth(['admin', 'faculty']), async (req: Request, res: Response) => {
     const accounts = await getAllDriveAccountsCached();
     const account = accounts.find((a) => a.id === req.params.id);
-    if (!account) {
-      res.status(404).json({ error: 'Drive account not found.' });
-      return;
-    }
-    const status = await refreshAccountQuota(account);
+   if (!account) {
+  res.status(404).json({ error: 'Drive account not found.' });
+  return;
+}
+
+if (
+  req.authSession!.role === 'faculty' &&
+  account.connectedBy !== req.authSession!.subjectId
+) {
+  res.status(403).json({
+    error: 'You can only refresh your own Google Drive account.',
+  });
+  return;
+}
+
+const status = await refreshAccountQuota(account);
     res.json({ account: { ...toPublicDriveAccount(account), ...status } });
   });
 
@@ -1824,11 +1852,27 @@ export function registerRoutes(app: express.Express): void {
       return;
     }
 
-    const id = sanitizeClassKey(department, batch, section);
-    const ref = getDb().collection(COLLECTIONS.classMappings).doc(id);
-    const existingSnap = await ref.get();
-    const existing = existingSnap.exists ? (existingSnap.data() as ClassMappingDoc) : null;
-    const sameAccount = existing && existing.driveAccountId === driveAccountId;
+   const id = sanitizeClassKey(department, batch, section);
+const ref = getDb().collection(COLLECTIONS.classMappings).doc(id);
+const existingSnap = await ref.get();
+const existing = existingSnap.exists
+  ? (existingSnap.data() as ClassMappingDoc)
+  : null;
+
+if (existing && existing.driveAccountId !== driveAccountId) {
+  const previousAccount = accounts.find(
+    (a) => a.id === existing.driveAccountId
+  );
+
+  if (previousAccount && previousAccount.status === 'connected') {
+    res.status(409).json({
+      error: 'This class is already assigned to another connected Google Drive account. Disconnect the existing account before assigning a new one.',
+    });
+    return;
+  }
+}
+
+const sameAccount = existing && existing.driveAccountId === driveAccountId;
 
     const doc: ClassMappingDoc = {
       id,
