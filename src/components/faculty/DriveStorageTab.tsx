@@ -243,7 +243,7 @@ export function DriveStorageTab({
           <div className="space-y-3">
             <div className="h-16 bg-[#F1F5F9] rounded-xl animate-pulse" />
           </div>
-        ) : accounts.length === 0 ? (
+        ) : connectedAccounts.length === 0 ? (
           <div className="py-8 text-center border border-dashed border-[#CBD5E1] rounded-xl">
             <HardDrive className="w-8 h-8 text-[#94A3B8] mx-auto mb-2" />
             <p className="text-sm font-medium text-[#0F172A]">No Google accounts connected yet</p>
@@ -253,7 +253,7 @@ export function DriveStorageTab({
           </div>
         ) : (
           <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl">
-            {accounts.map((acc) => {
+           {connectedAccounts.map((acc) => {
               const pct =
                 acc.storageLimitBytes && acc.storageLimitBytes > 0
                   ? Math.min(100, Math.round((acc.storageUsedBytes / acc.storageLimitBytes) * 100))
