@@ -1214,7 +1214,37 @@ export function registerRoutes(app: express.Express): void {
     });
     res.status(201).json(updated);
   });
+api.delete('/settings/batches/:batch', requireAuth(['admin']), async (req: Request, res: Response) => {
+  const batch = req.params.batch;
 
+  if (!/^\d{4}-\d{4}$/.test(batch)) {
+    res.status(400).json({ error: 'Invalid batch format.' });
+    return;
+  }
+
+  const prev = await getSettingsCached();
+
+  if (!prev.batches.includes(batch)) {
+    res.status(404).json({ error: 'Academic batch not found.' });
+    return;
+  }
+
+  const nextBatches = prev.batches.filter((item) => item !== batch);
+  const updated = await updateSettings({ batches: nextBatches });
+
+  await appendAuditLog({
+    actorId: req.authSession!.subjectId,
+    actorName: req.authSession!.name,
+    actorRole: 'admin',
+    action: 'BATCH_DELETED',
+    targetType: 'settings',
+    targetId: batch,
+    summary: `Removed academic batch ${batch} from portal settings.`,
+    changes: [],
+  });
+
+  res.json(updated);
+});
   // =========================================================================
   // Faculty Management (Admin Only)
   // =========================================================================
