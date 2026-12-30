@@ -331,6 +331,7 @@ function validateCertificateFields(payload: {
   events: string[];
   otherEventText: string;
   prizes: string[];
+  awardReceived: string;
   fromDate: string;
   toDate: string;
 }): string | null {
@@ -359,6 +360,17 @@ function validateCertificateFields(payload: {
   if (payload.prizes.includes('Participation Only') && payload.prizes.length > 1) {
     return '"Participation Only" cannot be combined with a prize.';
   }
+  const hasPrize = payload.prizes.some((prize) =>
+  ['I Prize', 'II Prize', 'III Prize'].includes(prize)
+);
+
+if (hasPrize && !payload.awardReceived.trim()) {
+  return 'Please enter the award amount or item received.';
+}
+
+if (payload.awardReceived.length > 200) {`
+  return 'Award details cannot exceed 200 characters.';
+}
   if (!dateRegex.test(payload.fromDate) || !dateRegex.test(payload.toDate)) {
     return 'Please provide valid From Date and To Date values.';
   }
@@ -493,6 +505,7 @@ function buildCertExcelRows(certs: CertificateDoc[]) {
     'College/Host': sanitizeSpreadsheetCell(cert.hostCollege),
     Events: sanitizeSpreadsheetCell(formatEventsDisplay(cert.events, cert.otherEventText)),
     Prizes: sanitizeSpreadsheetCell(cert.prizes.join(', ')),
+    'Award Received': sanitizeSpreadsheetCell(cert.awardReceived || ''),
     'From Date': sanitizeSpreadsheetCell(cert.fromDate),
     'To Date': sanitizeSpreadsheetCell(cert.toDate),
     'File Name': sanitizeSpreadsheetCell(cert.fileName),
@@ -1942,6 +1955,7 @@ const sameAccount = existing && existing.driveAccountId === driveAccountId;
       const events = parseJsonArrayField(req.body.events);
       const otherEventText = String(req.body.otherEventText || '').trim();
       const prizes = parseJsonArrayField(req.body.prizes);
+      const awardReceived = String(req.body.awardReceived || '').trim();
       const fromDate = String(req.body.fromDate || '').trim();
       const toDate = String(req.body.toDate || '').trim();
 
@@ -1950,6 +1964,7 @@ const sameAccount = existing && existing.driveAccountId === driveAccountId;
         events,
         otherEventText,
         prizes,
+        awardReceived,
         fromDate,
         toDate,
       });
@@ -2009,19 +2024,19 @@ const sameAccount = existing && existing.driveAccountId === driveAccountId;
           invalidateCache('classMappings');
         }
 
-        // Build IST filename DDMMYY_ROLLNO_HH-MM-SS.pdf with non-overwrite _2, _3 suffix
-       const ist = getIstTimestampParts();
+       // Build certificate filename YYYYMMDD_ROLLNO_HH-MM-SS.pdf using participation date
+        const ist = getIstTimestampParts();
 
-const [participationYear, participationMonth, participationDay] =
-  fromDate.split('-');
+        const [participationYear, participationMonth, participationDay] =
+          fromDate.split('-');
 
-const participationDatePrefix =
-  `${participationDay}${participationMonth}${participationYear.slice(-2)}`;
+        const participationDatePrefix =
+          `${participationYear}${participationMonth}${participationDay}`;
 
-const { base, ext } = buildCertificateBaseName(session.subjectId, {
-  ...ist,
-  datePrefix: participationDatePrefix,
-});
+        const { base, ext } = buildCertificateBaseName(session.subjectId, {
+          ...ist,
+          datePrefix: participationDatePrefix,
+        });
         const existingNames = new Set(existingCerts.map((c) => c.fileName));
         let candidate = `${base}${ext}`;
         let suffix = 2;
@@ -2054,6 +2069,7 @@ const { base, ext } = buildCertificateBaseName(session.subjectId, {
           events,
           otherEventText: events.includes('Any Other') ? otherEventText : '',
           prizes,
+          awardReceived,
           fromDate,
           toDate,
           fileName: chosenFileName,
@@ -2195,6 +2211,7 @@ const { base, ext } = buildCertificateBaseName(session.subjectId, {
       events: z.array(z.string().trim()).min(1),
       otherEventText: z.string().trim().max(200).optional().default(''),
       prizes: z.array(z.string().trim()).min(1),
+      awardReceived: z.string().trim().max(200).optional().default(''),
       fromDate: z.string().trim(),
       toDate: z.string().trim(),
     });
@@ -2230,6 +2247,13 @@ const { base, ext } = buildCertificateBaseName(session.subjectId, {
     if (current.prizes.join(', ') !== parsed.data.prizes.join(', ')) {
       changes.push({ field: 'prizes', before: current.prizes.join(', '), after: parsed.data.prizes.join(', ') });
     }
+    if ((current.awardReceived || '') !== parsed.data.awardReceived) {
+  changes.push({
+    field: 'awardReceived',
+    before: current.awardReceived || '',
+    after: parsed.data.awardReceived,
+  });
+}
     if (current.fromDate !== parsed.data.fromDate) {
       changes.push({ field: 'fromDate', before: current.fromDate, after: parsed.data.fromDate });
     }
@@ -2244,6 +2268,7 @@ const { base, ext } = buildCertificateBaseName(session.subjectId, {
         events: parsed.data.events,
         otherEventText: otherClean,
         prizes: parsed.data.prizes,
+        awardReceived: parsed.data.awardReceived,
         fromDate: parsed.data.fromDate,
         toDate: parsed.data.toDate,
         updatedAt,
