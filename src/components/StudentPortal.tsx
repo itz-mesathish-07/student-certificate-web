@@ -44,8 +44,9 @@ export function StudentPortal({
   const [hostCollege, setHostCollege] = useState('');
   const [events, setEvents] = useState<string[]>([]);
   const [otherEventText, setOtherEventText] = useState('');
-  const [prizes, setPrizes] = useState<string[]>([]);
-  const [fromDate, setFromDate] = useState('');
+ const [prizes, setPrizes] = useState<string[]>([]);
+const [awardReceived, setAwardReceived] = useState('');
+const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -76,16 +77,11 @@ export function StudentPortal({
     setEvents((prev) => (prev.includes(option) ? prev.filter((x) => x !== option) : [...prev, option]));
   };
 
-  const togglePrize = (option: string) => {
-    setPrizes((prev) => {
-      if (option === 'Participation Only') {
-        return prev.includes('Participation Only') ? [] : ['Participation Only'];
-      }
-      const withoutParticipation = prev.filter((x) => x !== 'Participation Only');
-      return withoutParticipation.includes(option)
-        ? withoutParticipation.filter((x) => x !== option)
-        : [...withoutParticipation, option];
-    });
+ const togglePrize = (option: string) => {
+  setPrizes((prev) => (prev[0] === option ? [] : [option]));
+  setAwardReceived('');
+};
+  );
   };
 
   const handleFromDateChange = (val: string) => {
@@ -115,7 +111,8 @@ export function StudentPortal({
     setEvents([]);
     setOtherEventText('');
     setPrizes([]);
-    setFromDate('');
+setAwardReceived('');
+setFromDate('');
     setToDate('');
     setFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -142,6 +139,18 @@ export function StudentPortal({
       setFormError('Select at least one prize option (or Participation Only).');
       return;
     }
+    if (
+  prizes[0] !== 'Participation Only' &&
+  !awardReceived.trim()
+) {
+  setFormError('Please enter the award amount or item received.');
+  return;
+}
+
+if (awardReceived.trim().length > 200) {
+  setFormError('Award details cannot exceed 200 characters.');
+  return;
+}
     if (!fromDate || !toDate) {
       setFormError('Select both From Date and To Date.');
       return;
@@ -164,6 +173,10 @@ export function StudentPortal({
     formData.append('events', JSON.stringify(events));
     formData.append('otherEventText', events.includes('Any Other') ? otherEventText.trim() : '');
     formData.append('prizes', JSON.stringify(prizes));
+    formData.append(
+  'awardReceived',
+  prizes[0] === 'Participation Only' ? '' : awardReceived.trim()
+);
     formData.append('fromDate', fromDate);
     formData.append('toDate', toDate);
     formData.append('certificate', file);
