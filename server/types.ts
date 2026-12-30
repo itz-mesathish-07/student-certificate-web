@@ -99,6 +99,7 @@ export interface CertificateDoc {
   events: string[];
   otherEventText: string;
   prizes: string[];
+  awardReceived: string;
   fromDate: string; // YYYY-MM-DD
   toDate: string; // YYYY-MM-DD
   fileName: string;
