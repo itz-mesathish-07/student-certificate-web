@@ -39,6 +39,7 @@ export function DriveStorageTab({
   // Add Batch state
   const [newBatch, setNewBatch] = useState('');
   const [batchBusy, setBatchBusy] = useState(false);
+  const [deleteBatchTarget, setDeleteBatchTarget] = useState<string | null>(null);
 
   // Class assignment form state
   const [assignDept, setAssignDept] = useState('');
@@ -173,6 +174,26 @@ export function DriveStorageTab({
       setBatchBusy(false);
     }
   };
+  const handleDeleteBatch = async () => {
+  if (!deleteBatchTarget) return;
+
+  const batch = deleteBatchTarget;
+
+  try {
+    await apiRequest(`/api/settings/batches/${encodeURIComponent(batch)}`, {
+      method: 'DELETE',
+    });
+
+    onNotify('success', `Removed batch ${batch} from portal settings.`);
+    setDeleteBatchTarget(null);
+    onSettingsChanged();
+  } catch (err) {
+    onNotify(
+      'error',
+      err instanceof Error ? err.message : 'Could not delete batch.',
+    );
+  }
+};
 
   const handleAssignClass = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -435,14 +456,28 @@ export function DriveStorageTab({
             <h2 className="text-base font-semibold text-[#0F172A]">Academic Batches</h2>
             <p className="text-xs text-[#475569] mt-0.5">Add new batches for student uploads and imports.</p>
           </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm font-mono text-[#0F172A] tabular-nums pb-3 border-b border-[#E2E8F0]">
-            {(settings?.batches || []).map((b, i) => (
-              <React.Fragment key={b}>
-                {i > 0 && <span className="text-[#CBD5E1]">·</span>}
-                <span>{b}</span>
-              </React.Fragment>
-            ))}
-          </div>
+         <div className="flex flex-wrap gap-2 pb-3 border-b border-[#E2E8F0]">
+  {(settings?.batches || []).map((b) => (
+    <div
+      key={b}
+      className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5"
+    >
+      <span className="text-sm font-mono text-[#0F172A]">{b}</span>
+
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setDeleteBatchTarget(b)}
+          aria-label={`Delete batch ${b}`}
+          className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          Delete
+        </button>
+      )}
+    </div>
+  ))}
+</div>
           <form onSubmit={handleAddBatch} className="space-y-2.5">
             <label htmlFor="new-batch" className="block text-xs font-medium text-[#64748B]">
               New Batch (YYYY-YYYY)
