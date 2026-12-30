@@ -109,6 +109,7 @@ export interface CertificateRecord {
   events: string[];
   otherEventText: string;
   prizes: string[];
+  awardReceived: string;
   fromDate: string;
   toDate: string;
   fileName: string;
