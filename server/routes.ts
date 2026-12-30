@@ -2010,8 +2010,18 @@ const sameAccount = existing && existing.driveAccountId === driveAccountId;
         }
 
         // Build IST filename DDMMYY_ROLLNO_HH-MM-SS.pdf with non-overwrite _2, _3 suffix
-        const ist = getIstTimestampParts();
-        const { base, ext } = buildCertificateBaseName(session.subjectId, ist);
+       const ist = getIstTimestampParts();
+
+const [participationYear, participationMonth, participationDay] =
+  fromDate.split('-');
+
+const participationDatePrefix =
+  `${participationDay}${participationMonth}${participationYear.slice(-2)}`;
+
+const { base, ext } = buildCertificateBaseName(session.subjectId, {
+  ...ist,
+  datePrefix: participationDatePrefix,
+});
         const existingNames = new Set(existingCerts.map((c) => c.fileName));
         let candidate = `${base}${ext}`;
         let suffix = 2;
