@@ -81,8 +81,6 @@ const [fromDate, setFromDate] = useState('');
   setPrizes((prev) => (prev[0] === option ? [] : [option]));
   setAwardReceived('');
 };
-  );
-  };
 
   const handleFromDateChange = (val: string) => {
     setFromDate(val);
@@ -430,7 +428,7 @@ if (awardReceived.trim().length > 200) {
                   6. Prizes <span className="text-[#B91C1C]">*</span>
                 </legend>
                 <p className="text-xs text-[#64748B] mb-2.5">
-                  Multiple prizes are allowed for different events. &ldquo;Participation Only&rdquo; cannot be combined with a prize.
+                 Select only one prize or Participation Only.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {PRIZE_OPTIONS.map((option) => {
@@ -444,19 +442,40 @@ if (awardReceived.trim().length > 200) {
                             : 'border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => togglePrize(option)}
-                          className="w-4 h-4 accent-[#1E4D92] shrink-0"
-                        />
+                       <input
+  type="radio"
+  name="prize"
+  checked={checked}
+  onChange={() => togglePrize(option)}
+  className="w-4 h-4 accent-[#1E4D92] shrink-0"
+/>
                         <span>{option}</span>
                       </label>
                     );
                   })}
                 </div>
               </fieldset>
-
+{prizes[0] && prizes[0] !== 'Participation Only' && (
+                <div>
+                  <label
+                    htmlFor="award-received"
+                    className="block text-sm font-medium text-[#0F172A] mb-1.5"
+                  >
+                    Award Amount / Item Received{' '}
+                    <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <input
+                    id="award-received"
+                    type="text"
+                    value={awardReceived}
+                    onChange={(e) => setAwardReceived(e.target.value)}
+                    maxLength={200}
+                    placeholder="e.g. ₹1,000, Trophy, or Shield"
+                    required
+                    className="w-full min-h-[44px] px-3.5 text-sm bg-white border border-[#CBD5E1] rounded-lg focus:border-[#1E4D92]"
+                  />
+                </div>
+              )}
               {/* Dates */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
