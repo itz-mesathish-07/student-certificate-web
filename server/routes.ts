@@ -368,7 +368,7 @@ if (hasPrize && !payload.awardReceived.trim()) {
   return 'Please enter the award amount or item received.';
 }
 
-if (payload.awardReceived.length > 200) {`
+if (payload.awardReceived.length > 200) {
   return 'Award details cannot exceed 200 characters.';
 }
   if (!dateRegex.test(payload.fromDate) || !dateRegex.test(payload.toDate)) {
