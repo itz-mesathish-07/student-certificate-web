@@ -519,6 +519,19 @@ export function DriveStorageTab({
         onConfirm={handleDisconnect}
         onCancel={() => setDisconnectTarget(null)}
       />
+      <ConfirmDialog
+  open={Boolean(deleteBatchTarget)}
+  title="Remove Academic Batch?"
+  message={
+    deleteBatchTarget
+      ? `Remove ${deleteBatchTarget} from the portal's academic batch list? Google Drive files, certificate records, and class assignments will not be deleted.`
+      : ''
+  }
+  confirmLabel="Delete Batch"
+  destructive
+  onConfirm={handleDeleteBatch}
+  onCancel={() => setDeleteBatchTarget(null)}
+/>
     </div>
   );
 }
