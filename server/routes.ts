@@ -1754,10 +1754,7 @@ api.delete('/settings/batches/:batch', requireAuth(['admin']), async (req: Reque
     getAllClassMappingsCached(),
   ]);
 
-  const visibleAccounts = req.authSession!.role === 'admin'
-    ? allAccounts
-    : allAccounts.filter((account) => account.connectedBy === req.authSession!.subjectId);
-
+ const visibleAccounts = allAccounts;
   const countMap = new Map<string, number>();
 
   for (const mapping of mappings) {
