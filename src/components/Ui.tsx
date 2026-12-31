@@ -86,7 +86,7 @@ export function BrandLogoHeader({ subtitle }: { subtitle?: string }) {
      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] leading-tight max-w-2xl [text-wrap:balance]">
         Velammal College of Engineering and Technology, Madurai
       </h1>
-      <p className="mt-2 text-base sm:text-lg font-semibold text-[#334155]">
+      <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] leading-tight">
         Computer Science Engineering (Cyber Security)
       </p>
       <p className="mt-1 text-base sm:text-lg font-medium text-[#1E4D92]">
