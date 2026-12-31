@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -96,7 +97,6 @@ export function BrandLogoHeader({ subtitle }: { subtitle?: string }) {
     </div>
   );
 }
-
 export function Modal({
   open,
   title,
@@ -112,15 +112,25 @@ export function Modal({
 }) {
   useEffect(() => {
     if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#0F172A]/45 backdrop-blur-[2px]"
       role="dialog"
@@ -131,10 +141,12 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${maxWidth} bg-white border border-[#E2E8F0] rounded-2xl max-h-[90vh] flex flex-col overflow-hidden animate-page-enter`}
+        className={`w-full ${maxWidth} bg-white border border-[#E2E8F0] rounded-2xl max-h-[90vh] flex flex-col overflow-hidden`}
       >
         <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E2E8F0]">
-          <h2 className="text-base sm:text-lg font-semibold text-[#0F172A] truncate">{title}</h2>
+          <h2 className="text-base sm:text-lg font-semibold text-[#0F172A] truncate">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -146,10 +158,10 @@ export function Modal({
         </div>
         <div className="overflow-y-auto p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
-
 export function ConfirmDialog({
   open,
   title,
